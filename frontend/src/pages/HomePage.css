@@ -1,0 +1,13 @@
+.home-layout {
+    display: flex;
+    min-height: 100vh;
+}
+
+.main-content {
+    min-width: 0;
+    flex: 1;
+    background-color: var(--canvas);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+}
