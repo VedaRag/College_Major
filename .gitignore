@@ -45,3 +45,4 @@ backend/venv_vedarag
 # Datasource local storage ignored files
 /dataSources/
 /dataSources.local.xml
+/Extras/
