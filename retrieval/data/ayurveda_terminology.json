@@ -1,0 +1,10 @@
+{
+  "fever": ["jvara"],
+  "treatment": ["chikitsa"],
+  "children": ["bala", "kaumarabhritya"],
+  "child": ["bala", "kaumarabhritya"],
+  "digestion": ["agni"],
+  "indigestion": ["ajirna"],
+  "cough": ["kasa"],
+  "cold": ["pratishyaya"]
+}
