@@ -46,3 +46,25 @@ backend/venv_vedarag
 /dataSources/
 /dataSources.local.xml
 /Extras/
+
+
+
+
+# Python virtual environment
+vedaRAG/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Pytest cache
+.pytest_cache/
+
+# Environment variables
+.env
+
+
+
+.pytest_tmp/
+
+.env
