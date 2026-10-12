@@ -5,63 +5,133 @@
 }
 
 :root {
-  --canvas: #f9f8f6;
-  --ink: #22221c;
-  --sand: #e9e5de;
-  --line: #deddd8;
-  --muted: #5d5b56;
-  --accent: #a15e52;
+  /* Ancient Ayurvedic Manuscript Palette */
+  --parchment: #F5F0E3;               /* Parchment cream base */
+  --parchment-warm: #ECE5D3;          /* Aged palm-leaf parchment */
+  --parchment-light: #FAF7EF;         /* Fine birch-bark ivory surface */
+  --parchment-card: #FDFBF5;          /* Crisp scholarly folio surface */
+  --parchment-border: #DDD4BD;        /* Delicate manuscript ruled border */
+  --parchment-border-subtle: #E8E1CE; /* Subtle hairline border */
+  
+  --forest-green: #304B38;            /* Scholarly forest green */
+  --forest-dark: #24392B;             /* Deepest forest ink green */
+  --forest-sidebar: #253A2C;          /* Forest green sidebar background */
+  --forest-sidebar-surface: #2E4736;  /* Sidebar card / item surface */
+  --forest-sidebar-hover: #37533F;    /* Sidebar hover */
+  --forest-sidebar-border: #3D5A45;   /* Sidebar internal dividers */
+  --forest-sidebar-text: #F5F0E3;     /* Parchment cream on forest */
+  --forest-sidebar-muted: #A3B5A6;    /* Muted sage-parchment on forest */
+  
+  --sage-green: #526B4D;              /* Botanical sage */
+  --sage-light: #EBF0E8;              /* Soft herbal sage wash */
+  --sage-hover: #43593F;              /* Deeper botanical sage */
+  
+  --muted-olive: #B6B98A;             /* Muted olive */
+  --olive-light: #F2F4E8;             /* Subtle olive parchment tint */
+  --olive-border: #C8CAA3;            /* Olive folio border */
+  
+  --aged-copper: #A96F4C;             /* Aged copper / terracotta ink */
+  --copper-light: #FAF2EC;            /* Warm copper parchment tint */
+  --copper-hover: #965E3D;            /* Deep copper */
+  --copper-border: #D8B7A0;           /* Copper hairline border */
+  
+  --dark-ink: #292D29;                /* Authentic carbon manuscript ink */
+  --ink-muted: #596159;               /* Secondary scholarly ink */
+  --ink-light: #8A9289;               /* Light manuscript caption text */
+  
+  /* Fonts */
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Cormorant Garamond', Georgia, serif;
+  --font-display: 'Cinzel', 'Cormorant Garamond', serif;
+  --font-devanagari: 'Noto Serif Devanagari', 'Cormorant Garamond', serif;
 }
 
 body {
   margin: 0;
-  background-color: var(--canvas);
-  color: var(--ink);
-  font-family: system-ui, -apple-system, sans-serif;
+  background-color: var(--parchment);
+  color: var(--dark-ink);
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 button,
 input,
 textarea {
-  font: inherit;
+  font-family: var(--font-sans);
 }
 
+/* Custom Scrollbar - Ancient Manuscript Style */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 0px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: #D2C7AE;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--aged-copper);
+}
+
+/* Primary Manuscript Action Button */
 .primary-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   border-radius: 12px;
-  background-color: var(--ink);
-  color: white;
-  padding: 12px 16px;
+  background: linear-gradient(135deg, var(--forest-green) 0%, #223528 100%);
+  color: var(--parchment);
+  padding: 11px 18px;
+  font-size: 14px;
   font-weight: 600;
-  border: none;
+  border: 1px solid var(--forest-sidebar-border);
   cursor: pointer;
-  transition: background-color 0.2s;
+  box-shadow: 0 2px 8px rgba(36, 57, 43, 0.22);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
 }
 
 .primary-button:hover:not(:disabled) {
-  background-color: #47433d;
+  background: linear-gradient(135deg, #37543F 0%, #283e2f 100%);
+  box-shadow: 0 4px 14px rgba(36, 57, 43, 0.3);
+  transform: translateY(-1px);
+}
+
+.primary-button:active:not(:disabled) {
+  transform: translateY(0);
 }
 
 .primary-button:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
+  transform: none;
 }
 
+/* Traditional Form Field */
 .field {
   width: 100%;
   border-radius: 12px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--parchment-border);
+  background-color: var(--parchment-card);
+  color: var(--dark-ink);
   padding: 12px 14px;
   outline: none;
   box-sizing: border-box;
+  font-size: 14px;
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .field:focus {
-  border-color: #81715f;
-  box-shadow: 0 0 0 4px #eee9e2;
+  border-color: var(--sage-green);
+  box-shadow: 0 0 0 3px var(--sage-light);
 }

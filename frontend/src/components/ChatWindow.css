@@ -5,59 +5,196 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 80px 20px 128px;
+    padding: 64px 20px 150px;
     text-align: center;
+    background-color: var(--parchment);
 }
 
-.chat-welcome-icon {
+/* Palm-Leaf Inscription Badge */
+.empty-manuscript-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 18px;
+    border-radius: 999px;
+    background-color: var(--copper-light);
+    border: 1px solid var(--copper-border);
+    color: var(--aged-copper);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    margin-bottom: 24px;
+    box-shadow: 0 1px 4px rgba(169, 111, 76, 0.08);
+}
+
+.badge-ornament-left,
+.badge-ornament-right {
+    font-size: 10px;
+    color: var(--aged-copper);
+}
+
+.chat-welcome-seal {
     margin-bottom: 20px;
     display: grid;
     place-items: center;
-    width: 48px;
-    height: 48px;
-    border-radius: 16px;
-    background-color: #e8e3da;
-    color: var(--ink);
+    width: 66px;
+    height: 66px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, var(--forest-green) 0%, #1f3325 100%);
+    color: var(--parchment);
+    box-shadow: 0 8px 24px rgba(36, 57, 43, 0.28);
+    border: 1.5px solid var(--aged-copper);
+}
+
+.welcome-seal-icon {
+    stroke-width: 1.8;
+    color: #F8EFE9;
 }
 
 .chat-welcome-title {
-    font-size: 30px;
-    font-weight: 600;
-    letter-spacing: -0.045em;
+    font-family: var(--font-display);
+    font-size: 34px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
     margin: 0;
+    color: var(--dark-ink);
+    line-height: 1.2;
 }
 
 @media (min-width: 640px) {
     .chat-welcome-title {
-        font-size: 36px;
+        font-size: 42px;
     }
 }
 
 .chat-welcome-subtitle {
-    margin-top: 12px;
-    max-width: 448px;
-    color: var(--muted);
+    margin-top: 14px;
+    max-width: 560px;
+    color: var(--ink-muted);
+    font-size: 15px;
+    line-height: 1.65;
 }
 
+.starter-suggestions {
+    margin-top: 40px;
+    max-width: 680px;
+    width: 100%;
+}
+
+.suggestions-header-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--aged-copper);
+    margin-bottom: 16px;
+}
+
+.suggestion-ornament {
+    color: var(--muted-olive);
+    font-size: 14px;
+}
+
+.suggestion-tags {
+    display: grid;
+    gap: 10px;
+}
+
+@media (min-width: 640px) {
+    .suggestion-tags {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+/* Palm-Leaf Folio Slip */
+.suggestion-pill {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    background-color: var(--parchment-card);
+    border: 1px solid var(--parchment-border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    cursor: pointer;
+    text-align: left;
+    box-shadow: 0 2px 8px rgba(41, 45, 41, 0.04);
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    position: relative;
+}
+
+.suggestion-pill::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 3px;
+    height: 100%;
+    border-radius: 12px 0 0 12px;
+    background-color: var(--aged-copper);
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+.suggestion-pill:hover {
+    border-color: var(--aged-copper);
+    background-color: #FFFDF8;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(169, 111, 76, 0.12);
+}
+
+.suggestion-pill:hover::before {
+    opacity: 1;
+}
+
+.pill-devanagari-tag {
+    font-family: var(--font-devanagari);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--aged-copper);
+}
+
+.pill-english-title {
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--dark-ink);
+}
+
+/* Chat Messages Stream */
 .chat-messages-container {
     margin: 0 auto;
     width: 100%;
-    max-width: 768px;
+    max-width: 820px;
     flex: 1;
-    padding: 40px 20px 160px;
+    padding: 52px 20px 24px;
 }
 
 @media (min-width: 640px) {
     .chat-messages-container {
-        padding-left: 32px;
-        padding-right: 32px;
+        padding-left: 28px;
+        padding-right: 28px;
     }
 }
 
 .chat-message {
     display: flex;
-    gap: 12px;
-    margin-bottom: 28px;
+    gap: 14px;
+    margin-bottom: 34px;
+    animation: manuscriptFadeIn 0.25s ease-out;
+}
+
+@keyframes manuscriptFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 .user-message {
@@ -65,58 +202,165 @@
 }
 
 .message-avatar {
-    margin-top: 2px;
+    margin-top: 4px;
     display: grid;
     place-items: center;
-    width: 32px;
-    height: 32px;
+    width: 34px;
+    height: 34px;
     flex-shrink: 0;
-    border-radius: 8px;
-    background-color: var(--ink);
-    color: white;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--forest-green) 0%, #1e3324 100%);
+    color: var(--parchment);
+    box-shadow: 0 2px 6px rgba(36, 57, 43, 0.25);
+    border: 1px solid var(--aged-copper);
+}
+
+.avatar-devanagari {
+    font-family: var(--font-devanagari);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--parchment);
 }
 
 .message-content-wrapper {
-    font-size: 14px;
-    line-height: 1.7;
+    font-size: 15px;
+    line-height: 1.74;
     min-width: 0;
 }
 
-.user-message .message-content-wrapper {
-    max-width: 82%;
+/* User Bubble - Aged Palm-leaf Folio */
+.user-message-bubble {
+    max-width: 84%;
+    margin-left: auto;
     border-radius: 16px;
-    border-top-right-radius: 2px;
-    background-color: #e9e5de;
-    padding: 12px 16px;
-    color: var(--ink);
+    border-top-right-radius: 3px;
+    background-color: var(--parchment-warm);
+    border: 1px solid var(--parchment-border);
+    padding: 12px 18px;
+    color: var(--dark-ink);
+    box-shadow: 0 2px 8px rgba(41, 45, 41, 0.05);
 }
 
-.bot-message .message-content-wrapper {
+.user-bubble-marker {
+    display: block;
+    font-family: var(--font-devanagari);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--aged-copper);
+    letter-spacing: 0.05em;
+    margin-bottom: 4px;
+}
+
+.user-bubble-text {
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+/* Bot Message - Scholarly Folio */
+.bot-message-bubble {
     flex: 1;
-    color: #36342f;
+    color: var(--dark-ink);
+    word-break: break-word;
+}
+
+.folio-header-accent {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.folio-accent-line {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--parchment-border), transparent);
+}
+
+.folio-accent-glyph {
+    font-family: var(--font-devanagari);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--aged-copper);
+    letter-spacing: 0.1em;
+}
+
+.bot-message-bubble h1,
+.bot-message-bubble h2,
+.bot-message-bubble h3,
+.bot-message-bubble h4 {
+    font-family: var(--font-serif);
+    color: var(--forest-green);
+    letter-spacing: -0.01em;
+    margin-top: 18px;
+    margin-bottom: 8px;
+}
+
+.bot-message-bubble h1 { font-size: 24px; border-bottom: 1px solid var(--parchment-border); padding-bottom: 6px; }
+.bot-message-bubble h2 { font-size: 20px; }
+.bot-message-bubble h3 { font-size: 17px; }
+
+.bot-message-bubble p {
+    margin-top: 0;
+    margin-bottom: 12px;
+}
+
+.bot-message-bubble p:last-of-type {
+    margin-bottom: 8px;
+}
+
+/* Scholarly Sanskrit Shloka Card */
+.bot-message-bubble blockquote {
+    margin: 16px 0;
+    padding: 14px 18px;
+    border-left: 3px solid var(--aged-copper);
+    border-right: 1px solid var(--parchment-border);
+    border-top: 1px solid var(--parchment-border);
+    border-bottom: 1px solid var(--parchment-border);
+    background-color: #FAF4EB; /* Palm-leaf shloka parchment tone */
+    border-radius: 0 12px 12px 0;
+    font-family: var(--font-devanagari);
+    font-size: 15.5px;
+    line-height: 1.8;
+    color: #382B21;
+    box-shadow: 0 2px 6px rgba(169, 111, 76, 0.06);
+    position: relative;
 }
 
 .markdown-code-inline {
     border-radius: 4px;
-    background-color: #ece9e3;
-    padding: 2px 4px;
-    font-size: 0.85em;
+    background-color: var(--parchment-warm);
+    border: 1px solid var(--parchment-border);
+    padding: 2px 6px;
+    font-size: 0.88em;
+    color: var(--forest-green);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 .markdown-code-block {
-    margin: 12px 0;
+    margin: 16px 0;
     display: block;
     overflow-x: auto;
     border-radius: 12px;
-    background-color: #282723;
+    background-color: #1F2520; /* Ancient carbon-ink slate */
+    border: 1px solid #364138;
     padding: 16px;
-    font-size: 12px;
-    color: #f5f3ed;
+    font-size: 13px;
+    color: var(--parchment);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 .markdown-table-wrapper {
-    margin: 12px 0;
+    margin: 16px 0;
     overflow-x: auto;
+    border-radius: 10px;
+    border: 1px solid var(--parchment-border);
+    background-color: var(--parchment-card);
+}
+
+.markdown-code-block::-webkit-scrollbar,
+.markdown-table-wrapper::-webkit-scrollbar {
+    height: 6px;
+    width: 6px;
 }
 
 .markdown-table-wrapper table {
@@ -124,27 +368,154 @@
     border-collapse: collapse;
 }
 
-.markdown-table-wrapper th,
-.markdown-table-wrapper td {
-    border: 1px solid var(--line);
-    padding: 8px;
+.markdown-table-wrapper th {
+    background-color: var(--olive-light);
+    padding: 10px 14px;
     text-align: left;
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--forest-green);
+    border-bottom: 1px solid var(--parchment-border);
+}
+
+.markdown-table-wrapper td {
+    border-top: 1px solid var(--parchment-border-subtle);
+    padding: 10px 14px;
+    text-align: left;
+    font-size: 13.5px;
+    color: var(--dark-ink);
+}
+
+/* Citations & Evidence Card */
+.citations-container {
+    margin-top: 18px;
+    padding: 12px 18px;
+    border-radius: 12px;
+    background-color: var(--olive-light);
+    border: 1px solid var(--olive-border);
+}
+
+.citations-header {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--forest-green);
+    margin-bottom: 9px;
+}
+
+.citations-icon {
+    color: var(--aged-copper);
+}
+
+.citations-list {
+    display: grid;
+    gap: 7px;
+}
+
+.citation-chip {
+    font-size: 13px;
+    color: var(--dark-ink);
+    line-height: 1.55;
+}
+
+.citation-pos {
+    font-weight: 700;
+    color: var(--aged-copper);
+    margin-right: 6px;
+}
+
+.citation-title {
+    font-weight: 600;
+    color: var(--dark-ink);
+}
+
+.citation-snippet {
+    color: var(--ink-muted);
+    font-style: italic;
+    margin-left: 4px;
 }
 
 .message-copy-btn {
-    margin-top: 8px;
+    margin-top: 12px;
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    border: none;
-    background: transparent;
+    gap: 6px;
+    border: 1px solid var(--parchment-border);
+    background-color: var(--parchment-card);
     font-size: 12px;
-    color: #999791;
+    color: var(--ink-muted);
     cursor: pointer;
-    padding: 0;
-    transition: color 0.2s;
+    padding: 5px 12px;
+    border-radius: 8px;
+    transition: all 0.15s ease;
 }
 
 .message-copy-btn:hover {
-    color: var(--ink);
+    background-color: var(--parchment-warm);
+    color: var(--dark-ink);
+    border-color: var(--aged-copper);
+}
+
+.copied-icon {
+    color: var(--forest-green);
+}
+
+/* Traditional Manuscript Loading Pulse */
+.generating-indicator {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    background-color: var(--copper-light);
+    border: 1px solid var(--copper-border);
+    border-radius: 14px;
+    width: fit-content;
+}
+
+.manuscript-quill {
+    font-size: 14px;
+    color: var(--aged-copper);
+}
+
+.dot {
+    width: 6px;
+    height: 6px;
+    background-color: var(--aged-copper);
+    border-radius: 50%;
+    animation: manuscriptBounce 1.4s infinite ease-in-out both;
+}
+
+.dot:nth-child(2) {
+    animation-delay: -0.32s;
+}
+
+.dot:nth-child(3) {
+    animation-delay: -0.16s;
+}
+
+@keyframes manuscriptBounce {
+    0%, 80%, 100% {
+        transform: scale(0.6);
+        opacity: 0.4;
+    }
+    40% {
+        transform: scale(1.15);
+        opacity: 1;
+    }
+}
+
+.generating-text {
+    font-size: 13px;
+    color: var(--aged-copper);
+    font-weight: 600;
+    margin-left: 4px;
+}
+
+.scroll-anchor {
+    height: 130px;
+    flex-shrink: 0;
 }
