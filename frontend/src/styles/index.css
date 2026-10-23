@@ -1,3 +1,8 @@
+/* ==========================================================================
+   VedaRAG — Royal Tala-Patra & Rasashastra Design System
+   Industry-Standard High-Performance Stylesheet (Zero Layout Thrashing)
+   ========================================================================== */
+
 *,
 *::before,
 *::after {
@@ -5,66 +10,172 @@
 }
 
 :root {
-  /* Ancient Ayurvedic Manuscript Palette */
-  --parchment: #F5F0E3;               /* Parchment cream base */
-  --parchment-warm: #ECE5D3;          /* Aged palm-leaf parchment */
-  --parchment-light: #FAF7EF;         /* Fine birch-bark ivory surface */
-  --parchment-card: #FDFBF5;          /* Crisp scholarly folio surface */
-  --parchment-border: #DDD4BD;        /* Delicate manuscript ruled border */
-  --parchment-border-subtle: #E8E1CE; /* Subtle hairline border */
-  
-  --forest-green: #304B38;            /* Scholarly forest green */
-  --forest-dark: #24392B;             /* Deepest forest ink green */
-  --forest-sidebar: #253A2C;          /* Forest green sidebar background */
-  --forest-sidebar-surface: #2E4736;  /* Sidebar card / item surface */
-  --forest-sidebar-hover: #37533F;    /* Sidebar hover */
-  --forest-sidebar-border: #3D5A45;   /* Sidebar internal dividers */
-  --forest-sidebar-text: #F5F0E3;     /* Parchment cream on forest */
-  --forest-sidebar-muted: #A3B5A6;    /* Muted sage-parchment on forest */
-  
-  --sage-green: #526B4D;              /* Botanical sage */
-  --sage-light: #EBF0E8;              /* Soft herbal sage wash */
-  --sage-hover: #43593F;              /* Deeper botanical sage */
-  
-  --muted-olive: #B6B98A;             /* Muted olive */
-  --olive-light: #F2F4E8;             /* Subtle olive parchment tint */
-  --olive-border: #C8CAA3;            /* Olive folio border */
-  
-  --aged-copper: #A96F4C;             /* Aged copper / terracotta ink */
-  --copper-light: #FAF2EC;            /* Warm copper parchment tint */
-  --copper-hover: #965E3D;            /* Deep copper */
-  --copper-border: #D8B7A0;           /* Copper hairline border */
-  
-  --dark-ink: #292D29;                /* Authentic carbon manuscript ink */
-  --ink-muted: #596159;               /* Secondary scholarly ink */
-  --ink-light: #8A9289;               /* Light manuscript caption text */
-  
-  /* Fonts */
-  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-  --font-serif: 'Cormorant Garamond', Georgia, serif;
-  --font-display: 'Cinzel', 'Cormorant Garamond', serif;
-  --font-devanagari: 'Noto Serif Devanagari', 'Cormorant Garamond', serif;
+  /* ─── Daylight Tala-Patra (Classical Palm-Leaf Parchment) Palette ─── */
+  --parchment: #F6F1E4;
+  --parchment-warm: #EDE5D2;
+  --parchment-light: #FBF9F2;
+  --parchment-card: #FFFDF8;
+  --parchment-elevated: #FFFFFF;
+  --parchment-border: #DED4BC;
+  --parchment-border-subtle: #EAE2CE;
+  --parchment-glass: rgba(255, 253, 248, 0.84);
+  --parchment-header-glass: rgba(246, 241, 228, 0.86);
+
+  /* ─── Sacred Botanical Forest & Herbarium Greens ─── */
+  --forest-green: #233B2B;
+  --forest-dark: #16261B;
+  --forest-accent: #2E4E39;
+  --forest-sidebar: #1B2D21;
+  --forest-sidebar-surface: #243A2B;
+  --forest-sidebar-hover: #2D4735;
+  --forest-sidebar-border: rgba(182, 185, 138, 0.16);
+  --forest-sidebar-text: #F6F1E4;
+  --forest-sidebar-muted: #9EB2A2;
+
+  /* ─── Herbal Sage & Olive Accents ─── */
+  --sage-green: #4A6646;
+  --sage-light: #EAF0E7;
+  --sage-hover: #3B5338;
+  --muted-olive: #B8BC8E;
+  --olive-light: #F2F4E8;
+  --olive-border: #C9CCA4;
+
+  /* ─── Burnished Tamra (Copper), Swarna (Gold) & Saffron ─── */
+  --aged-copper: #B06D44;
+  --copper-bright: #C87F52;
+  --copper-light: #FBF2EB;
+  --copper-hover: #945834;
+  --copper-border: #DFBBA3;
+  --copper-glow: rgba(176, 109, 68, 0.22);
+  --saffron-gold: #C88A2B;
+  --saffron-light: #FDF6E7;
+
+  /* ─── Carbon Ink Typography ─── */
+  --dark-ink: #1F2420;
+  --ink-secondary: #3B433C;
+  --ink-muted: #5A645B;
+  --ink-light: #848E85;
+
+  /* ─── Shloka & Code Surfaces ─── */
+  --shloka-bg: linear-gradient(135deg, #FBF5EA 0%, #F5EBDC 100%);
+  --shloka-text: #332419;
+  --code-bg: #172019;
+  --code-border: #2B3B2E;
+
+  /* ─── Semantic Status Colors ─── */
+  --status-emerald: #267347;
+  --status-emerald-bg: #E9F6EE;
+  --status-emerald-border: #B8E1C7;
+  --status-danger: #B4382A;
+  --status-danger-bg: #FDF2F0;
+
+  /* ─── Shadows & Elevation ─── */
+  --shadow-xs: 0 1px 2px rgba(25, 38, 28, 0.05);
+  --shadow-sm: 0 2px 8px rgba(25, 38, 28, 0.06), 0 1px 2px rgba(25, 38, 28, 0.04);
+  --shadow-md: 0 8px 24px -4px rgba(25, 38, 28, 0.09), 0 2px 6px -1px rgba(25, 38, 28, 0.05);
+  --shadow-lg: 0 18px 42px -8px rgba(22, 38, 27, 0.14), 0 4px 12px -2px rgba(22, 38, 27, 0.06);
+  --shadow-copper: 0 8px 24px -4px rgba(176, 109, 68, 0.18);
+
+  /* ─── Typography Stacks ─── */
+  --font-sans: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif: 'Cormorant Garamond', 'Playfair Display', Georgia, Cambria, serif;
+  --font-display: 'Cinzel', 'Cormorant Garamond', Georgia, serif;
+  --font-devanagari: 'Noto Serif Devanagari', 'Kohinoor Devanagari', 'Mangal', 'Cormorant Garamond', serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* ─── Animation Curves ─── */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
+/* ─── Nocturnal Rasashastra (Dark Mode) Palette ─── */
+html[data-theme='midnight'] {
+  --parchment: #0F1712;
+  --parchment-warm: #16221B;
+  --parchment-light: #131E17;
+  --parchment-card: #18251D;
+  --parchment-elevated: #1E2E24;
+  --parchment-border: #283B2E;
+  --parchment-border-subtle: #1F3025;
+  --parchment-glass: rgba(24, 37, 29, 0.86);
+  --parchment-header-glass: rgba(15, 23, 18, 0.86);
+
+  --forest-green: #7AB38B;
+  --forest-dark: #0A100C;
+  --forest-accent: #385E45;
+  --forest-sidebar: #0B120E;
+  --forest-sidebar-surface: #131F18;
+  --forest-sidebar-hover: #1B2B22;
+  --forest-sidebar-border: rgba(184, 188, 142, 0.14);
+  --forest-sidebar-text: #EFE9DA;
+  --forest-sidebar-muted: #8FA594;
+
+  --sage-green: #6D9468;
+  --sage-light: rgba(109, 148, 104, 0.14);
+  --sage-hover: #83AC7E;
+  --muted-olive: #C2C698;
+  --olive-light: rgba(194, 198, 152, 0.08);
+  --olive-border: rgba(194, 198, 152, 0.22);
+
+  --aged-copper: #D68C5E;
+  --copper-bright: #E59F73;
+  --copper-light: rgba(214, 140, 94, 0.12);
+  --copper-hover: #E6A075;
+  --copper-border: rgba(214, 140, 94, 0.32);
+  --copper-glow: rgba(214, 140, 94, 0.25);
+  --saffron-gold: #E2A94B;
+  --saffron-light: rgba(226, 169, 75, 0.12);
+
+  --dark-ink: #EFECE4;
+  --ink-secondary: #CED6CF;
+  --ink-muted: #94A296;
+  --ink-light: #68766A;
+
+  --shloka-bg: linear-gradient(135deg, rgba(42, 33, 24, 0.72) 0%, rgba(28, 38, 30, 0.85) 100%);
+  --shloka-text: #F5E6D3;
+  --code-bg: #090E0B;
+  --code-border: #223327;
+
+  --status-emerald: #4CC37A;
+  --status-emerald-bg: rgba(76, 195, 122, 0.12);
+  --status-emerald-border: rgba(76, 195, 122, 0.3);
+  --status-danger: #F0796B;
+  --status-danger-bg: rgba(240, 121, 107, 0.12);
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 10px 28px -4px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 20px 48px -8px rgba(0, 0, 0, 0.65);
+}
+
+html,
 body {
   margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
   background-color: var(--parchment);
   color: var(--dark-ink);
   font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
 button,
 input,
-textarea {
+textarea,
+select {
   font-family: var(--font-sans);
 }
 
-/* Custom Scrollbar - Ancient Manuscript Style */
+/* ─── Refined Custom Scrollbars ─── */
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 0px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
@@ -72,52 +183,53 @@ textarea {
 }
 
 ::-webkit-scrollbar-thumb {
-  background-color: #D2C7AE;
+  background-color: rgba(169, 111, 76, 0.28);
   border-radius: 999px;
-  border: 2px solid transparent;
-  background-clip: padding-box;
 }
 
 ::-webkit-scrollbar-thumb:hover {
   background-color: var(--aged-copper);
 }
 
-/* Primary Manuscript Action Button */
+/* ─── Primary Manuscript Action Button ─── */
 .primary-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   border-radius: 12px;
-  background: linear-gradient(135deg, var(--forest-green) 0%, #223528 100%);
-  color: var(--parchment);
+  background: linear-gradient(135deg, #2B4734 0%, #1C3023 100%);
+  color: #F6F1E4;
   padding: 11px 18px;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
-  border: 1px solid var(--forest-sidebar-border);
+  letter-spacing: 0.01em;
+  border: 1px solid rgba(176, 109, 68, 0.42);
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(36, 57, 43, 0.22);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 4px 12px rgba(22, 38, 27, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  transition: transform 0.18s var(--ease-out-expo), box-shadow 0.18s var(--ease-out-expo), border-color 0.18s ease, background 0.18s ease;
   position: relative;
+  user-select: none;
 }
 
 .primary-button:hover:not(:disabled) {
-  background: linear-gradient(135deg, #37543F 0%, #283e2f 100%);
-  box-shadow: 0 4px 14px rgba(36, 57, 43, 0.3);
+  background: linear-gradient(135deg, #355740 0%, #233B2B 100%);
+  border-color: var(--aged-copper);
+  box-shadow: 0 6px 18px rgba(22, 38, 27, 0.3), 0 0 12px rgba(176, 109, 68, 0.2);
   transform: translateY(-1px);
 }
 
 .primary-button:active:not(:disabled) {
-  transform: translateY(0);
+  transform: translateY(0) scale(0.99);
 }
 
 .primary-button:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: not-allowed;
   transform: none;
 }
 
-/* Traditional Form Field */
+/* ─── Traditional Form Input Field ─── */
 .field {
   width: 100%;
   border-radius: 12px;
@@ -128,10 +240,30 @@ textarea {
   outline: none;
   box-sizing: border-box;
   font-size: 14px;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.field::placeholder {
+  color: var(--ink-light);
 }
 
 .field:focus {
-  border-color: var(--sage-green);
-  box-shadow: 0 0 0 3px var(--sage-light);
+  border-color: var(--aged-copper);
+  background-color: var(--parchment-elevated);
+  box-shadow: 0 0 0 3px var(--copper-glow);
+}
+
+/* ─── Scholarly Large Reading Mode ─── */
+html.scholarly-large-text .chat-message,
+html.scholarly-large-text .message-content-wrapper,
+html.scholarly-large-text .user-bubble-text,
+html.scholarly-large-text .bot-message-bubble p,
+html.scholarly-large-text .bot-message-bubble li {
+  font-size: 17px !important;
+  line-height: 1.85 !important;
+}
+
+html.scholarly-large-text .bot-message-bubble blockquote {
+  font-size: 17.5px !important;
+  line-height: 1.9 !important;
 }

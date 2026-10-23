@@ -5,25 +5,57 @@ import React, {
   useState,
   useEffect,
   useCallback,
+  useRef,
   ReactNode,
 } from 'react';
-import { User, Chat } from '../types';
-import { chatService } from '../services/chatService';
+import { User, Chat, AppSettings, Message, PipelineStageEvent } from '../types';
+import {
+  chatService,
+  queryRagApiWithProgress,
+  cancelRagRequest,
+  checkApiHealth,
+  DEFAULT_API_BASE_URL,
+} from '../services/chatService';
+
+export type ApiHealthStatus = 'checking' | 'online' | 'offline';
 
 interface AppContextType {
   user: User;
   setUser: React.Dispatch<React.SetStateAction<User>>;
+  updateUserProfile: (updated: Partial<User>) => void;
+  settings: AppSettings;
+  updateSettings: (newSettings: Partial<AppSettings>) => void;
   chats: Chat[];
   recentChats: Chat[];
   activeChat: Chat;
   activeChatId: string;
   isGenerating: boolean;
+  ragStep: number;
+  ragTotalSteps: number;
+  ragProgress: number;
+  ragStage: string | null;
+  ragStageMessage: string | null;
+  ragStageDetail: string | null;
+  ragStages: PipelineStageEvent[];
+  activeRequestId: string | null;
+  cancelGeneration: () => Promise<void>;
+  apiHealth: ApiHealthStatus;
+  apiLatencyMs: number | null;
+  apiHealthError: string | null;
+  refreshApiHealth: () => Promise<void>;
   setActiveChatId: (id: string) => void;
   startNewChat: () => void;
   sendMessage: (content: string) => Promise<void>;
+  regenerateLastResponse: () => Promise<void>;
   renameChat: (id: string, newTitle: string) => Promise<void>;
+  togglePinChat: (id: string) => Promise<void>;
   deleteChat: (id: string) => Promise<void>;
   archiveChat: (id: string) => Promise<void>;
+  clearAllChats: () => Promise<void>;
+  exportChatsData: () => void;
+  exportSingleChat: (chatId?: string) => void;
+  resetSettings: () => void;
+  resetUserProfile: () => void;
 }
 
 const AppContext = createContext<AppContextType | null>(null);
@@ -32,39 +64,28 @@ const DRAFT_WELCOME_ID = 'welcome';
 
 const blankWelcomeChat: Chat = {
   id: DRAFT_WELCOME_ID,
-  title: 'New conversation',
+  title: 'New Research Query',
   messages: [],
 };
 
-// Simulated Ayurveda responses for VedaRAG with scholarly verse, translation, and explanation hierarchy
-const generateAyurvedicResponse = (prompt: string): { content: string; sourceTitle: string; snippet: string } => {
-  const p = prompt.toLowerCase();
-  if (p.includes('agni')) {
-    return {
-      content: `### ॥ अग्नि लक्षणम् • Classical Principle of Agni ॥\n\n> **मूल श्लोकः (Verse):**\n> समदोषः समाग्निश्च समधातुमलक्रियः।\n> प्रसन्नात्मेन्द्रियमनाः स्वस्थ इत्यभिधीयते॥\n> *(सुश्रुतसंहिता, सूत्रस्थानम् १५/४८)*\n\n**भाषानुवादः (Translation):**\n"One whose Doshas are in equilibrium, whose digestive fire (Agni) is balanced, whose bodily tissues (Dhatus) and metabolic wastes (Malas) function harmoniously, and whose soul, senses, and mind remain tranquil, is termed truly healthy (Swastha)."\n\n**व्याख्या (Scholarly Explication):**\nIn classical Ayurveda, **Agni** is the primary metabolic force of transformation. It operates across 13 distinct biological levels:\n\n1. **जाठराग्नि (Jatharagni)**: The master digestive fire situated in the Grahani (duodenum/stomach), governing initial food digestion.\n2. **भूताग्नि (Bhutagni - 5 forms)**: Elemental metabolic transformations corresponding to Prithvi, Jala, Tejas, Vayu, and Akasha.\n3. **धात्वाग्नि (Dhatvagni - 7 forms)**: Cellular tissue synthesis governing Rasa, Rakta, Mamsa, Meda, Asthi, Majja, and Shukra, culminating in Ojas.`,
-      sourceTitle: 'Sushruta Samhita, Sutrasthana Ch. 15, Verse 48',
-      snippet: 'Agni is described as the root of vital breath, complexion, strength, and longevity.',
-    };
-  }
-  if (p.includes('dosha') || p.includes('vata') || p.includes('pitta') || p.includes('kapha')) {
-    return {
-      content: `### ॥ त्रिदोष सिद्धान्तः • The Tridosha Equilibrium ॥\n\n> **मूल श्लोकः (Verse):**\n> वायुः पित्तं कफश्चेति त्रयो दोषाः समासतः।\n> विकृताऽविकृता देहं घ्नन्ति ते वर्तयन्ति च॥\n> *(अष्टाङ्गहृदयम्, सूत्रस्थानम् १/६)*\n\n**भाषानुवादः (Translation):**\n"Vayu (Vata), Pitta, and Kapha are the three primary functional forces (Doshas). In their vitiated state they destroy the body, while in their balanced state they sustain and nourish life."\n\n**व्याख्या (Scholarly Explication):**\nThe Tridoshas govern the physiological architecture of the living organism:\n\n* **वात (Vata - Air & Ether)**: Governs kinetic motion, neurological conduction, sensory reception, and cellular transport.\n* **पित्त (Pitta - Fire & Water)**: Governs thermodynamic transformation, enzymatic digestion, visual perception, and intellect.\n* **कफ (Kapha - Water & Earth)**: Governs structural cohesion, lubrication of joints, cellular stability, and immunity (Vyadhikshamatva).`,
-      sourceTitle: 'Ashtanga Hridayam, Sutrasthana Ch. 1, Verse 6',
-      snippet: 'Equilibrium (Prakriti) sustains the living organism; imbalance (Vikriti) generates pathology.',
-    };
-  }
-  if (p.includes('subhashita') || p.includes('shloka') || p.includes('verse') || p.includes('hitabhuk')) {
-    return {
-      content: `### ॥ आहार विधिः • Classical Dietary Regimen ॥\n\n> **मूल श्लोकः (Verse):**\n> हितभुक् स्यान्मितभुक् स्यादल्पभुक् च तथा नरः।\n> न तस्य रोगा जायन्ते जायन्ते वा न दुर्जयाः॥\n> *(भावप्रकाश निघण्टु)*\n\n**भाषानुवादः (Translation):**\n"One who consumes wholesome food (Hitabhuk), who eats in measured moderation (Mitabhuk), and eats only when previously ingested food is fully digested (Alpabhuk), shall not be afflicted by diseases, nor will ailments prove incurable."\n\n**व्याख्या (Scholarly Explication):**\nAyurvedic dietetics (Ahara Vidhi) regards food as the supreme medicine (*महाभेषजम्*):\n\n* **हितभुक् (Hitabhuk)**: Consuming nutrition aligned with one's individual constitution (Prakriti), season (Ritu), and Agni.\n* **मितभुक् (Mitabhuk)**: Eating until 1/3 of the stomach remains empty for Vata circulation, avoiding lethargy.\n* **अल्पभुक् (Alpabhuk)**: Strict avoidance of eating during indigestion (Ajirna) to prevent Ama endotoxin accumulation.`,
-      sourceTitle: 'Bhavaprakasha Nighantu & Charaka Samhita, Sutrasthana Ch. 28',
-      snippet: 'Ahara is the foundation of sustenance, complexion, vitality, and longevity.',
-    };
-  }
-  return {
-    content: `### ॥ संहिता विचारः • Inquiry on Classical Lore ॥\n\n> **शास्त्र प्रमाणम् (Textual Citation):**\n> स्वास्थस्य स्वास्थ्यरक्षणमातुरस्य विकारप्रशमनं च॥\n> *(चरकसंहिता, सूत्रस्थानम् ३०/२६)*\n\n**भाषानुवादः (Translation):**\n"The twin objectives of Ayurveda are the preservation of health in the healthy, and the alleviation of disorders in the afflicted."\n\n**व्याख्या (Scholarly Explication):**\nThank you for consulting **VedaRAG** regarding *${prompt}*.\n\nAccording to the classical compendia (Charaka, Sushruta, and Vagbhata), true equilibrium arises from attuned circadian rhythm (**दिनचर्या**), seasonal regimen (**ऋतुचर्या**), wholesome diet (**आहार**), and ethical conduct (**सद्वृत्त**).\n\nYou may explore specific verses, single herbs (*द्रव्यगुण*), doshic etiologies (*निदान*), or formulation references.`,
-    sourceTitle: 'Charaka Samhita, Sutrasthana Ch. 30, Verse 26',
-    snippet: 'Swasthasya swasthya rakshanam, aturasya vikara prashamanam cha.',
-  };
+export const DEFAULT_APP_SETTINGS: AppSettings = {
+  topK: 5,
+  verbose: false,
+  language: 'english',
+  apiBaseUrl: DEFAULT_API_BASE_URL,
+  fontSize: 'standard',
+  autoScroll: true,
+  theme: 'parchment',
+};
+
+export const DEFAULT_USER: User = {
+  id: '00000000-0000-0000-0000-000000000001',
+  name: 'Yash',
+  username: 'yash',
+  email: 'yash@vedarag.local',
+  role: 'Ayurvedic Researcher',
+  specialization: 'Ayurvedic Pharmaceutics & Formulations',
+  institution: 'VedaRAG Research Workspace',
 };
 
 export function AppProvider({ children }: { children: ReactNode }) {
@@ -72,29 +93,115 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const savedUser = localStorage.getItem('vedarag_user');
     if (savedUser) {
       try {
-        return JSON.parse(savedUser);
+        return { ...DEFAULT_USER, ...JSON.parse(savedUser) };
       } catch (e) {
         console.error(e);
       }
     }
-    return {
-      id: '00000000-0000-0000-0000-000000000001',
-      name: 'Yash',
-      username: 'yash',
-      email: 'yash@vedarag.local',
-    };
+    return DEFAULT_USER;
+  });
+
+  const [settings, setSettings] = useState<AppSettings>(() => {
+    const saved = localStorage.getItem('vedarag_api_settings');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        return {
+          ...DEFAULT_APP_SETTINGS,
+          ...parsed,
+          language: 'english',
+          topK: typeof parsed.topK === 'number' ? parsed.topK : DEFAULT_APP_SETTINGS.topK,
+          verbose: typeof parsed.verbose === 'boolean' ? parsed.verbose : DEFAULT_APP_SETTINGS.verbose,
+          apiBaseUrl: parsed.apiBaseUrl || DEFAULT_API_BASE_URL,
+        };
+      } catch (e) {
+        console.error(e);
+      }
+    }
+    return DEFAULT_APP_SETTINGS;
   });
 
   const [chats, setChats] = useState<Chat[]>([]);
   const [activeChatId, setActiveChatIdState] = useState<string>(() => {
     return localStorage.getItem('vedarag_active_chat_id') || DRAFT_WELCOME_ID;
   });
+
+  // Live API-dependent pipeline waiting state (zero hardcoded timers)
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
+  const [ragStep, setRagStep] = useState<number>(0);
+  const [ragTotalSteps, setRagTotalSteps] = useState<number>(4);
+  const [ragProgress, setRagProgress] = useState<number>(0);
+  const [ragStage, setRagStage] = useState<string | null>(null);
+  const [ragStageMessage, setRagStageMessage] = useState<string | null>(null);
+  const [ragStageDetail, setRagStageDetail] = useState<string | null>(null);
+  const [ragStages, setRagStages] = useState<PipelineStageEvent[]>([]);
+  const [activeRequestId, setActiveRequestId] = useState<string | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  const [apiHealth, setApiHealth] = useState<ApiHealthStatus>('checking');
+  const [apiLatencyMs, setApiLatencyMs] = useState<number | null>(null);
+  const [apiHealthError, setApiHealthError] = useState<string | null>(null);
+
+  const refreshApiHealth = useCallback(async () => {
+    setApiHealth('checking');
+    const result = await checkApiHealth(settings.apiBaseUrl);
+    if (result.healthy) {
+      setApiHealth('online');
+      setApiLatencyMs(result.latencyMs);
+      setApiHealthError(null);
+    } else {
+      setApiHealth('offline');
+      setApiLatencyMs(result.latencyMs);
+      setApiHealthError(result.error || 'Service unreachable');
+    }
+  }, [settings.apiBaseUrl]);
+
+  useEffect(() => {
+    refreshApiHealth();
+  }, [refreshApiHealth]);
 
   // Synchronize user to localStorage
   useEffect(() => {
     localStorage.setItem('vedarag_user', JSON.stringify(user));
   }, [user]);
+
+  // Synchronize settings to localStorage and apply theme & font classes
+  useEffect(() => {
+    localStorage.setItem('vedarag_api_settings', JSON.stringify(settings));
+    const root = document.documentElement;
+    if (settings.fontSize === 'scholarly-large') {
+      root.classList.add('scholarly-large-text');
+    } else {
+      root.classList.remove('scholarly-large-text');
+    }
+    root.setAttribute('data-theme', settings.theme || 'parchment');
+  }, [settings]);
+
+  const updateUserProfile = useCallback((updated: Partial<User>) => {
+    setUser(prev => {
+      const next = { ...prev, ...updated };
+      localStorage.setItem('vedarag_user', JSON.stringify(next));
+      return next;
+    });
+  }, []);
+
+  const resetUserProfile = useCallback(() => {
+    setUser(DEFAULT_USER);
+    localStorage.setItem('vedarag_user', JSON.stringify(DEFAULT_USER));
+  }, []);
+
+  const updateSettings = useCallback((newSettings: Partial<AppSettings>) => {
+    setSettings(prev => ({
+      ...prev,
+      ...newSettings,
+      language: 'english',
+    }));
+  }, []);
+
+  const resetSettings = useCallback(() => {
+    setSettings(DEFAULT_APP_SETTINGS);
+    localStorage.setItem('vedarag_api_settings', JSON.stringify(DEFAULT_APP_SETTINGS));
+  }, []);
 
   // Load conversations on mount or user change
   useEffect(() => {
@@ -103,7 +210,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const loaded = await chatService.getConversations(user.id);
       if (isMounted) {
         setChats(loaded);
-        // Verify activeChatId exists in loaded chats or keep welcome
         const savedId = localStorage.getItem('vedarag_active_chat_id');
         if (savedId && savedId !== DRAFT_WELCOME_ID) {
           const exists = loaded.some(c => c.id === savedId);
@@ -124,34 +230,209 @@ export function AppProvider({ children }: { children: ReactNode }) {
     localStorage.setItem('vedarag_active_chat_id', id);
   }, []);
 
-  // Filter only actual conversations (chats with at least 1 message) for recent list
+  // Sort pinned chats first, then by updated_at
   const recentChats = useMemo(() => {
-    return chats.filter(c => c.messages && c.messages.length > 0 && !c.is_archived);
+    return chats
+      .filter(c => c.messages && c.messages.length > 0 && !c.is_archived)
+      .sort((a, b) => {
+        if (a.is_pinned && !b.is_pinned) return -1;
+        if (!a.is_pinned && b.is_pinned) return 1;
+        return 0;
+      });
   }, [chats]);
 
-  // Resolve current active conversation object
   const activeChat = useMemo(() => {
     if (activeChatId === DRAFT_WELCOME_ID) {
       return blankWelcomeChat;
     }
-    const found = chats.find(c => c.id === activeChatId);
-    return found || blankWelcomeChat;
+    return chats.find(c => c.id === activeChatId) || blankWelcomeChat;
   }, [chats, activeChatId]);
 
-  // Start a new chat puts user in clean draft state without creating empty entry in list
   const startNewChat = useCallback(() => {
     setActiveChatId(DRAFT_WELCOME_ID);
   }, [setActiveChatId]);
 
-  // Send message with optimistic update, loading state, duplicate prevention
+  const cancelGeneration = useCallback(async () => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
+    if (activeRequestId) {
+      await cancelRagRequest(activeRequestId, settings.apiBaseUrl);
+    }
+  }, [activeRequestId, settings.apiBaseUrl]);
+
+  const executeApiTurn = useCallback(
+    async (targetChatId: string, queryText: string) => {
+      const requestId = crypto.randomUUID();
+      const abortController = new AbortController();
+      abortControllerRef.current = abortController;
+
+      setIsGenerating(true);
+      setActiveRequestId(requestId);
+      setRagStep(1);
+      setRagTotalSteps(4);
+      setRagProgress(2);
+      setRagStage('connecting');
+      setRagStageMessage('Connecting to VedaRAG API stream...');
+      setRagStageDetail(`POST ${settings.apiBaseUrl}/api/chat/stream`);
+      setRagStages([]);
+
+      const startTime = performance.now();
+
+      const handleStageProgress = (event: PipelineStageEvent) => {
+        setRagStep(event.step || 1);
+        setRagTotalSteps(event.total_steps || 4);
+        setRagProgress(typeof event.progress === 'number' ? event.progress : 0);
+        setRagStage(event.stage);
+        setRagStageMessage(event.message);
+        setRagStageDetail(event.detail ?? null);
+        setRagStages(prev => {
+          const markedPrev = prev.map(item =>
+            item.status === 'running' && item.stage !== event.stage
+              ? { ...item, status: 'completed' }
+              : item
+          );
+          const existingIdx = markedPrev.findIndex(item => item.stage === event.stage);
+          if (existingIdx >= 0) {
+            return markedPrev.map((item, idx) => (idx === existingIdx ? event : item));
+          }
+          return [...markedPrev, event];
+        });
+      };
+
+      try {
+        const apiResponse = await queryRagApiWithProgress(
+          {
+            query: queryText,
+            top_k: settings.topK,
+            verbose: settings.verbose,
+            language: 'english',
+            request_id: requestId,
+          },
+          handleStageProgress,
+          settings.apiBaseUrl,
+          abortController.signal
+        );
+
+        const clientElapsedMs = Math.round(performance.now() - startTime);
+        const finishTime = new Date().toISOString();
+        const totalRetrievalMs =
+          apiResponse.trace?.timings_ms?.total_retrieval != null
+            ? Math.round(apiResponse.trace.timings_ms.total_retrieval)
+            : clientElapsedMs;
+
+        const assistantMsgData: Omit<Message, 'id'> = {
+          role: 'assistant',
+          content: apiResponse.answer || '',
+          status: 'completed',
+          api_status: apiResponse.status || (apiResponse.answer ? 'answered' : 'abstained'),
+          error: apiResponse.error || null,
+          model_name: 'vedarag-api',
+          created_at: finishTime,
+          retrieval_ms: totalRetrievalMs,
+          citations: apiResponse.citations || [],
+          retrieved_chunks: apiResponse.retrieved_chunks || [],
+          trace: apiResponse.trace,
+          request_params: {
+            top_k: settings.topK,
+            verbose: settings.verbose,
+            language: 'english',
+          },
+        };
+
+        const { message: savedAssistantMsg } = await chatService.addMessage(
+          targetChatId,
+          assistantMsgData,
+          user.id
+        );
+
+        setChats(prevChats =>
+          prevChats.map(chat => {
+            if (chat.id === targetChatId) {
+              return {
+                ...chat,
+                messages: [...chat.messages, savedAssistantMsg],
+                updated_at: finishTime,
+                last_message_at: finishTime,
+              };
+            }
+            return chat;
+          })
+        );
+        setApiHealth('online');
+      } catch (err) {
+        const finishTime = new Date().toISOString();
+        const isAborted =
+          abortController.signal.aborted ||
+          (err instanceof DOMException && err.name === 'AbortError');
+        const errMsg = isAborted
+          ? 'Query cancelled by user.'
+          : err instanceof Error
+          ? err.message
+          : 'Failed to connect to the RAG backend API.';
+
+        const failedMsgData: Omit<Message, 'id'> = {
+          role: 'assistant',
+          content: '',
+          status: 'failed',
+          api_status: isAborted ? 'cancelled' : 'error',
+          error: isAborted
+            ? errMsg
+            : `Backend API Error (${settings.apiBaseUrl}/api/chat): ${errMsg}`,
+          model_name: 'vedarag-api',
+          created_at: finishTime,
+          citations: [],
+          retrieved_chunks: [],
+          request_params: {
+            top_k: settings.topK,
+            verbose: settings.verbose,
+            language: 'english',
+          },
+        };
+
+        const { message: savedFailedMsg } = await chatService.addMessage(
+          targetChatId,
+          failedMsgData,
+          user.id
+        );
+
+        setChats(prevChats =>
+          prevChats.map(chat => {
+            if (chat.id === targetChatId) {
+              return {
+                ...chat,
+                messages: [...chat.messages, savedFailedMsg],
+                updated_at: finishTime,
+                last_message_at: finishTime,
+              };
+            }
+            return chat;
+          })
+        );
+        if (!isAborted) {
+          setApiHealth('offline');
+        }
+      } finally {
+        abortControllerRef.current = null;
+        setIsGenerating(false);
+        setActiveRequestId(null);
+        setRagStep(0);
+        setRagProgress(0);
+        setRagStage(null);
+        setRagStageMessage(null);
+        setRagStageDetail(null);
+        setRagStages([]);
+      }
+    },
+    [settings.topK, settings.verbose, settings.apiBaseUrl, user.id]
+  );
+
   const sendMessage = useCallback(
     async (content: string) => {
       if (!content.trim() || isGenerating) return;
 
-      setIsGenerating(true);
       const text = content.trim();
-
-      // Determine target chat ID
       let targetChatId = activeChatId;
       let isBrandNew = false;
 
@@ -160,25 +441,33 @@ export function AppProvider({ children }: { children: ReactNode }) {
         targetChatId = crypto.randomUUID();
       }
 
-      const userMsgId = crypto.randomUUID();
       const now = new Date().toISOString();
       const meaningfulTitle = chatService.generateMeaningfulTitle(text);
 
-      // Optimistic update for UI
+      const userMsgPayload: Omit<Message, 'id'> = {
+        role: 'user',
+        content: text,
+        created_at: now,
+        request_params: {
+          top_k: settings.topK,
+          verbose: settings.verbose,
+          language: 'english',
+        },
+      };
+
+      const { message: savedUserMsg } = await chatService.addMessage(
+        targetChatId,
+        userMsgPayload,
+        user.id
+      );
+
       setChats(prevChats => {
         if (isBrandNew) {
           const freshChat: Chat = {
             id: targetChatId,
             user_id: user.id,
             title: meaningfulTitle,
-            messages: [
-              {
-                id: userMsgId,
-                role: 'user',
-                content: text,
-                created_at: now,
-              },
-            ],
+            messages: [savedUserMsg],
             created_at: now,
             updated_at: now,
             last_message_at: now,
@@ -190,15 +479,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           if (chat.id === targetChatId) {
             return {
               ...chat,
-              messages: [
-                ...chat.messages,
-                {
-                  id: userMsgId,
-                  role: 'user',
-                  content: text,
-                  created_at: now,
-                },
-              ],
+              messages: [...chat.messages, savedUserMsg],
               updated_at: now,
               last_message_at: now,
             };
@@ -211,68 +492,40 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setActiveChatId(targetChatId);
       }
 
-      // Persist user message to service
-      await chatService.addMessage(
-        targetChatId,
-        {
-          role: 'user',
-          content: text,
-          created_at: now,
-        },
-        user.id
-      );
-
-      // Simulate generation latency (or streaming response)
-      setTimeout(async () => {
-        const generated = generateAyurvedicResponse(text);
-        const assistantMsgId = crypto.randomUUID();
-        const finishTime = new Date().toISOString();
-
-        const assistantMsg = {
-          role: 'assistant' as const,
-          content: generated.content,
-          status: 'completed' as const,
-          model_name: 'llama-3.3-70b-versatile',
-          created_at: finishTime,
-          citations: [
-            {
-              id: crypto.randomUUID(),
-              position: 1,
-              source_title: generated.sourceTitle,
-              snippet: generated.snippet,
-            },
-          ],
-        };
-
-        // Persist assistant message
-        await chatService.addMessage(targetChatId, assistantMsg, user.id);
-
-        // Update state with assistant response
-        setChats(prevChats => {
-          return prevChats.map(chat => {
-            if (chat.id === targetChatId) {
-              return {
-                ...chat,
-                messages: [
-                  ...chat.messages,
-                  {
-                    ...assistantMsg,
-                    id: assistantMsgId,
-                  },
-                ],
-                updated_at: finishTime,
-                last_message_at: finishTime,
-              };
-            }
-            return chat;
-          });
-        });
-
-        setIsGenerating(false);
-      }, 700);
+      await executeApiTurn(targetChatId, text);
     },
-    [activeChatId, isGenerating, user.id, setActiveChatId]
+    [
+      activeChatId,
+      isGenerating,
+      user.id,
+      settings.topK,
+      settings.verbose,
+      setActiveChatId,
+      executeApiTurn,
+    ]
   );
+
+  const regenerateLastResponse = useCallback(async () => {
+    if (isGenerating || activeChatId === DRAFT_WELCOME_ID) return;
+    const current = chats.find(c => c.id === activeChatId);
+    if (!current || current.messages.length === 0) return;
+
+    const lastUserMsg = [...current.messages].reverse().find(m => m.role === 'user');
+    if (!lastUserMsg) return;
+
+    setChats(prev =>
+      prev.map(c => {
+        if (c.id !== activeChatId) return c;
+        const lastIdx = c.messages.length - 1;
+        if (lastIdx >= 0 && c.messages[lastIdx].role === 'assistant') {
+          return { ...c, messages: c.messages.slice(0, lastIdx) };
+        }
+        return c;
+      })
+    );
+
+    await executeApiTurn(activeChatId, lastUserMsg.content);
+  }, [activeChatId, chats, isGenerating, executeApiTurn]);
 
   const renameChat = useCallback(
     async (id: string, newTitle: string) => {
@@ -280,10 +533,29 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (!trimmed) return;
 
       setChats(prev =>
-        prev.map(c => (c.id === id ? { ...c, title: trimmed, updated_at: new Date().toISOString() } : c))
+        prev.map(c =>
+          c.id === id ? { ...c, title: trimmed, updated_at: new Date().toISOString() } : c
+        )
       );
 
       await chatService.updateTitle(id, trimmed, user.id);
+    },
+    [user.id]
+  );
+
+  const togglePinChat = useCallback(
+    async (id: string) => {
+      let nextPinned = false;
+      setChats(prev =>
+        prev.map(c => {
+          if (c.id === id) {
+            nextPinned = !c.is_pinned;
+            return { ...c, is_pinned: nextPinned };
+          }
+          return c;
+        })
+      );
+      await chatService.togglePinConversation(id, nextPinned, user.id);
     },
     [user.id]
   );
@@ -312,43 +584,193 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [activeChatId, user.id, setActiveChatId]
   );
 
+  const clearAllChats = useCallback(async () => {
+    setChats([]);
+    setActiveChatId(DRAFT_WELCOME_ID);
+    localStorage.removeItem(`vedarag_api_chats_${user.id}`);
+    localStorage.removeItem('vedarag_active_chat_id');
+  }, [user.id, setActiveChatId]);
+
+  const exportChatsData = useCallback(() => {
+    const exportPayload = {
+      app: 'VedaRAG Research Platform',
+      version: '3.0.0',
+      exported_at: new Date().toISOString(),
+      api_base_url: settings.apiBaseUrl,
+      user: {
+        name: user.name,
+        username: user.username,
+        email: user.email,
+        role: user.role,
+      },
+      total_conversations: chats.length,
+      conversations: chats,
+    };
+    const dataStr =
+      'data:text/json;charset=utf-8,' +
+      encodeURIComponent(JSON.stringify(exportPayload, null, 2));
+    const downloadAnchor = document.createElement('a');
+    downloadAnchor.setAttribute('href', dataStr);
+    downloadAnchor.setAttribute(
+      'download',
+      `vedarag-conversations-${new Date().toISOString().slice(0, 10)}.json`
+    );
+    document.body.appendChild(downloadAnchor);
+    downloadAnchor.click();
+    downloadAnchor.remove();
+  }, [user, chats, settings.apiBaseUrl]);
+
+  const exportSingleChat = useCallback(
+    (chatId?: string) => {
+      const target = chatId ? chats.find(c => c.id === chatId) : activeChat;
+      if (!target || !target.messages.length) return;
+
+      const mdLines: string[] = [
+        `# ${target.title}`,
+        `**VedaRAG Research Transcript** • Exported ${new Date().toLocaleDateString()}`,
+        `Researcher: ${user.name} (${user.role || 'Ayurvedic Researcher'})`,
+        '',
+        '---',
+        '',
+      ];
+
+      target.messages.forEach(m => {
+        if (m.role === 'user') {
+          mdLines.push(`### Research Query`);
+          mdLines.push(m.content);
+          mdLines.push('');
+        } else {
+          mdLines.push(
+            `### VedaRAG Response (${(m.api_status || m.status || 'completed').toUpperCase()})`
+          );
+          if (m.content) {
+            mdLines.push(m.content);
+            mdLines.push('');
+          }
+          if (m.error) {
+            mdLines.push(`> **Notice:** ${m.error}`);
+            mdLines.push('');
+          }
+          if (m.retrieved_chunks && m.retrieved_chunks.length > 0) {
+            mdLines.push('**Retrieved Passages:**');
+            m.retrieved_chunks.forEach((chunk, i) => {
+              const scorePct = chunk.score ? `${(chunk.score * 100).toFixed(1)}%` : 'N/A';
+              mdLines.push(
+                `- **[${i + 1}] ${chunk.title || 'Source Document'}** (${scorePct} match, Page ${
+                  chunk.page_number ?? 'N/A'
+                }, Section: ${chunk.section || 'N/A'})`
+              );
+              mdLines.push(`  > ${chunk.text}`);
+            });
+            mdLines.push('');
+          }
+          mdLines.push('---');
+          mdLines.push('');
+        }
+      });
+
+      const dataStr =
+        'data:text/markdown;charset=utf-8,' + encodeURIComponent(mdLines.join('\n'));
+      const slug =
+        target.title
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '') || 'conversation';
+      const downloadAnchor = document.createElement('a');
+      downloadAnchor.setAttribute('href', dataStr);
+      downloadAnchor.setAttribute('download', `vedarag-${slug}.md`);
+      document.body.appendChild(downloadAnchor);
+      downloadAnchor.click();
+      downloadAnchor.remove();
+    },
+    [chats, activeChat, user]
+  );
+
   const value = useMemo(
     () => ({
       user,
       setUser,
+      updateUserProfile,
+      settings,
+      updateSettings,
       chats,
       recentChats,
       activeChat,
       activeChatId,
       isGenerating,
+      ragStep,
+      ragTotalSteps,
+      ragProgress,
+      ragStage,
+      ragStageMessage,
+      ragStageDetail,
+      ragStages,
+      activeRequestId,
+      cancelGeneration,
+      apiHealth,
+      apiLatencyMs,
+      apiHealthError,
+      refreshApiHealth,
       setActiveChatId,
       startNewChat,
       sendMessage,
+      regenerateLastResponse,
       renameChat,
+      togglePinChat,
       deleteChat,
       archiveChat,
+      clearAllChats,
+      exportChatsData,
+      exportSingleChat,
+      resetSettings,
+      resetUserProfile,
     }),
     [
       user,
+      updateUserProfile,
+      settings,
+      updateSettings,
       chats,
       recentChats,
       activeChat,
       activeChatId,
       isGenerating,
+      ragStep,
+      ragTotalSteps,
+      ragProgress,
+      ragStage,
+      ragStageMessage,
+      ragStageDetail,
+      ragStages,
+      activeRequestId,
+      cancelGeneration,
+      apiHealth,
+      apiLatencyMs,
+      apiHealthError,
+      refreshApiHealth,
       setActiveChatId,
       startNewChat,
       sendMessage,
+      regenerateLastResponse,
       renameChat,
+      togglePinChat,
       deleteChat,
       archiveChat,
+      clearAllChats,
+      exportChatsData,
+      exportSingleChat,
+      resetSettings,
+      resetUserProfile,
     ]
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }
 
-export const useApp = () => {
+export function useApp() {
   const context = useContext(AppContext);
-  if (!context) throw new Error('useApp must be used within AppProvider');
+  if (!context) {
+    throw new Error('useApp must be used within an AppProvider');
+  }
   return context;
-};
+}

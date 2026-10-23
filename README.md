@@ -11,13 +11,13 @@ This repository made by students for MIT...
 
 ### Tasks
 
-- Frontend Widgets making
-- Frontend (Assemble)
-- ER Diagram Making 
-- Database management 2 devs
-- RAG Pipeline Creation and Maintaining 2 devs
-- Backend API Creation Managing
-- Text preprocessing
-- Data Chunking and storing
-- Agent Creation
+- Frontend Widgets making                       // Done
+- Frontend (Assemble)                           // On going
+- ER Diagram Making                             // Done
+- Database management 2 devs                    // On going
+- RAG Pipeline Creation and Maintaining 2 devs  // Done
+- Backend API Creation Managing                 // On going
+- Text preprocessing                            // Done
+- Data Chunking and storing                     // Done
+- Agent Creation                                // Done
 
