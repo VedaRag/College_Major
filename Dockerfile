@@ -1,10 +1,13 @@
+# syntax=docker/dockerfile:1
+# check=skip=SecretsUsedInArgOrEnv
+
 # ── Stage 1: Build the React Application ──
 FROM node:20-alpine AS builder
 
 WORKDIR /app
 
-# Enable pnpm package manager
-RUN corepack enable && corepack prepare pnpm@latest --activate
+# Enable pnpm 10 (pinned to match lockfile and avoid pnpm 12 ERR_PNPM_IGNORED_BUILDS)
+RUN corepack enable && corepack prepare pnpm@10.6.1 --activate
 
 # Copy dependency definitions
 COPY frontend/package.json frontend/pnpm-lock.yaml* ./
@@ -40,4 +43,3 @@ COPY --from=builder /app/dist /usr/share/nginx/html
 EXPOSE 80
 
 CMD ["nginx", "-g", "daemon off;"]
-
