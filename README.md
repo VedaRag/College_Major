@@ -113,7 +113,7 @@ VedaRag/
 
 1. **Clone the repository:**
    ```bash
-   git clone https://github.com/PrecognitionYash/College_Major.git
+   git clone https://github.com/VedaRag/College_Major.git
    cd College_Major
    ```
 
