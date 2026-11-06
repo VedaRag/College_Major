@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { CircleHelp, LogOut, Settings, UserRound } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import { supabase, isSupabaseConfigured } from '../services/supabase';
 import UserAccountModal from './UserAccountModal';
 import './AccountMenu.css';
 
@@ -112,8 +113,11 @@ export default function AccountMenu() {
           <div className="dropdown-divider" />
 
           <button
-            onClick={() => {
+            onClick={async () => {
               setOpen(false);
+              if (isSupabaseConfigured() && supabase) {
+                await supabase.auth.signOut().catch(() => {});
+              }
               navigate('/login');
             }}
             className="dropdown-item danger"

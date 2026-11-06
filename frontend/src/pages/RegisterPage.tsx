@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import { supabase, isSupabaseConfigured } from '../services/supabase';
 import { PalmLeafLogo } from '../components/Sidebar';
 import { AuthShowcaseAside } from './LoginPage';
 import './Auth.css';
@@ -26,26 +27,74 @@ export default function RegisterPage() {
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [infoMsg, setInfoMsg] = useState<string | null>(null);
 
   const strength = score(password);
   const mismatch = Boolean(confirm && confirm !== password);
 
-  const register = (e: React.FormEvent) => {
+  const register = async (e: React.FormEvent) => {
     e.preventDefault();
     if (mismatch) return;
 
     setLoading(true);
-    setTimeout(() => {
-      const cleanName = name.trim() || 'Researcher';
-      setUser(user => ({
-        ...user,
-        name: cleanName,
-        username: cleanName.toLowerCase().replace(/\s+/g, ''),
-        email: email.trim() || user.email,
-        role,
-      }));
-      navigate('/');
-    }, 380);
+    setErrorMsg(null);
+    setInfoMsg(null);
+    const cleanName = name.trim() || 'Researcher';
+
+    if (isSupabaseConfigured() && supabase) {
+      try {
+        const { data, error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: {
+            data: {
+              name: cleanName,
+              role,
+            },
+          },
+        });
+
+        if (error) {
+          setLoading(false);
+          setErrorMsg(error.message);
+          return;
+        }
+
+        if (data?.session) {
+          setUser({
+            id: data.user!.id,
+            name: cleanName,
+            username: cleanName.toLowerCase().replace(/\s+/g, ''),
+            email: email.trim(),
+            role,
+            specialization: 'Ayurvedic Pharmaceutics',
+            institution: 'VedaRAG Research Workspace',
+          });
+          navigate('/');
+          return;
+        } else {
+          setLoading(false);
+          setInfoMsg(
+            'Account created! If email confirmation is enabled in your Supabase project, check your inbox or toggle OFF "Confirm email" in Supabase Authentication settings to log in immediately.'
+          );
+          return;
+        }
+      } catch (err) {
+        setLoading(false);
+        setErrorMsg(err instanceof Error ? err.message : 'Registration failed');
+        return;
+      }
+    }
+
+    setUser(user => ({
+      ...user,
+      name: cleanName,
+      username: cleanName.toLowerCase().replace(/\s+/g, ''),
+      email: email.trim() || user.email,
+      role,
+    }));
+    navigate('/');
   };
 
   return (
@@ -66,6 +115,36 @@ export default function RegisterPage() {
               Set up your profile to save research queries and inspect RAG retrieval traces.
             </p>
           </div>
+
+          {errorMsg && (
+            <div className="auth-alert error" role="alert" style={{
+              padding: '10px 14px',
+              borderRadius: '8px',
+              backgroundColor: 'rgba(239, 68, 68, 0.12)',
+              border: '1px solid rgba(239, 68, 68, 0.35)',
+              color: '#dc2626',
+              fontSize: '13px',
+              marginBottom: '14px',
+              lineHeight: 1.4
+            }}>
+              {errorMsg}
+            </div>
+          )}
+
+          {infoMsg && (
+            <div className="auth-alert info" role="status" style={{
+              padding: '10px 14px',
+              borderRadius: '8px',
+              backgroundColor: 'rgba(59, 130, 246, 0.12)',
+              border: '1px solid rgba(59, 130, 246, 0.35)',
+              color: '#2563eb',
+              fontSize: '13px',
+              marginBottom: '14px',
+              lineHeight: 1.4
+            }}>
+              {infoMsg}
+            </div>
+          )}
 
           <form onSubmit={register} className="auth-form">
             <div className="auth-grid-two">

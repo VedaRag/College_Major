@@ -16,6 +16,7 @@ import {
   checkApiHealth,
   DEFAULT_API_BASE_URL,
 } from '../services/chatService';
+import { supabase, isSupabaseConfigured } from '../services/supabase';
 
 export type ApiHealthStatus = 'checking' | 'online' | 'offline';
 
@@ -204,6 +205,41 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const resetSettings = useCallback(() => {
     setSettings(DEFAULT_APP_SETTINGS);
     localStorage.setItem('vedarag_api_settings', JSON.stringify(DEFAULT_APP_SETTINGS));
+  }, []);
+
+  // Synchronize authenticated Supabase session on startup and auth changes
+  useEffect(() => {
+    if (!isSupabaseConfigured() || !supabase) return;
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session?.user) {
+        setUser(prev => ({
+          ...prev,
+          id: session.user.id,
+          name: session.user.user_metadata?.name || session.user.email?.split('@')[0] || prev.name,
+          username: session.user.user_metadata?.username || session.user.email?.split('@')[0] || prev.username,
+          email: session.user.email || prev.email,
+          role: session.user.user_metadata?.role || prev.role,
+        }));
+      }
+    });
+
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session?.user) {
+        setUser(prev => ({
+          ...prev,
+          id: session.user.id,
+          name: session.user.user_metadata?.name || session.user.email?.split('@')[0] || prev.name,
+          username: session.user.user_metadata?.username || session.user.email?.split('@')[0] || prev.username,
+          email: session.user.email || prev.email,
+          role: session.user.user_metadata?.role || prev.role,
+        }));
+      }
+    });
+
+    return () => {
+      authListener.subscription.unsubscribe();
+    };
   }, []);
 
   // Load conversations on mount or user change

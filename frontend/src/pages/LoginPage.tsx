@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Sparkles, BookOpen, ShieldCheck } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { supabase, isSupabaseConfigured } from '../services/supabase';
 import { PalmLeafLogo } from '../components/Sidebar';
 import './Auth.css';
 
@@ -66,34 +67,67 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    setTimeout(() => {
-      const cleanName = email.trim() ? email.trim().split('@')[0] : 'Yash';
-      setUser(user => ({
-        ...user,
-        name: cleanName.charAt(0).toUpperCase() + cleanName.slice(1),
-        username: cleanName.toLowerCase(),
-        email: email.trim() || user.email,
-      }));
-      navigate('/');
-    }, 360);
+    setErrorMsg(null);
+
+    if (isSupabaseConfigured() && supabase) {
+      try {
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
+
+        if (error) {
+          setLoading(false);
+          setErrorMsg(error.message);
+          return;
+        }
+
+        if (data?.user) {
+          setUser({
+            id: data.user.id,
+            name: data.user.user_metadata?.name || data.user.email?.split('@')[0] || 'Researcher',
+            username: data.user.user_metadata?.username || data.user.email?.split('@')[0] || 'researcher',
+            email: data.user.email || email.trim(),
+            role: data.user.user_metadata?.role || 'Ayurvedic Researcher',
+            specialization: data.user.user_metadata?.specialization || 'Ayurvedic Pharmaceutics',
+            institution: data.user.user_metadata?.institution || 'VedaRAG Research Workspace',
+          });
+          navigate('/');
+          return;
+        }
+      } catch (err) {
+        setLoading(false);
+        setErrorMsg(err instanceof Error ? err.message : 'Login failed');
+        return;
+      }
+    }
+
+    const cleanName = email.trim() ? email.trim().split('@')[0] : 'Yash';
+    setUser(user => ({
+      ...user,
+      name: cleanName.charAt(0).toUpperCase() + cleanName.slice(1),
+      username: cleanName.toLowerCase(),
+      email: email.trim() || user.email,
+    }));
+    navigate('/');
   };
 
   const handleGuestScholar = () => {
     setLoading(true);
-    setTimeout(() => {
-      setUser(user => ({
-        ...user,
-        name: 'Yash',
-        username: 'yash',
-        email: 'yash@vedarag.local',
-        role: 'Ayurvedic Researcher',
-      }));
-      navigate('/');
-    }, 240);
+    setErrorMsg(null);
+    setUser(user => ({
+      ...user,
+      name: 'Yash',
+      username: 'yash',
+      email: 'yash@vedarag.local',
+      role: 'Ayurvedic Researcher',
+    }));
+    navigate('/');
   };
 
   return (
@@ -114,6 +148,21 @@ export default function LoginPage() {
               Access your Ayurvedic RAG workspace, retrieved passages, and pipeline diagnostics.
             </p>
           </div>
+
+          {errorMsg && (
+            <div className="auth-alert error" role="alert" style={{
+              padding: '10px 14px',
+              borderRadius: '8px',
+              backgroundColor: 'rgba(239, 68, 68, 0.12)',
+              border: '1px solid rgba(239, 68, 68, 0.35)',
+              color: '#dc2626',
+              fontSize: '13px',
+              marginBottom: '14px',
+              lineHeight: 1.4
+            }}>
+              {errorMsg}
+            </div>
+          )}
 
           <form onSubmit={handleLogin} className="auth-form">
             <label className="auth-label">
