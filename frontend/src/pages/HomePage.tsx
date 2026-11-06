@@ -37,6 +37,15 @@ const QUICK_PALETTE_QUERIES = [
   'What is the pharmaceutical role of sugar and jaggery in Avaleha semi-solid Ayurvedic formulations?',
 ];
 
+/**
+ * Calculates user-visible message count (each user query + bot response exchange counts as 1 message).
+ */
+function getChatMessageCount(messages?: { role?: string }[]): number {
+  if (!messages || messages.length === 0) return 0;
+  const userCount = messages.filter(m => m.role === 'user').length;
+  return userCount > 0 ? userCount : Math.ceil(messages.length / 2);
+}
+
 export default function HomePage() {
   const [sidebarOpen, setSidebarOpen] = useState(() => {
     return typeof window !== 'undefined' ? window.innerWidth >= 768 : true;
@@ -79,8 +88,39 @@ export default function HomePage() {
     );
   }, [recentChats, paletteQuery]);
 
+  const matchingSampleQueries = useMemo(() => {
+    const q = paletteQuery.trim().toLowerCase();
+    if (!q) return QUICK_PALETTE_QUERIES;
+    return QUICK_PALETTE_QUERIES.filter(item => item.toLowerCase().includes(q));
+  }, [paletteQuery]);
+
+  const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      const q = paletteQuery.trim();
+      if (q) {
+        e.preventDefault();
+        setPaletteOpen(false);
+        setPaletteQuery('');
+        startNewChat();
+        setTimeout(() => sendMessage(q), 30);
+      } else if (matchingChats.length > 0) {
+        e.preventDefault();
+        setActiveChatId(matchingChats[0].id);
+        setPaletteOpen(false);
+        setPaletteQuery('');
+      }
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      setPaletteOpen(false);
+      setPaletteQuery('');
+    }
+  };
+
   const isMidnight = settings.theme === 'midnight';
   const hasMessages = activeChat.messages && activeChat.messages.length > 0;
+  const activeMessageCount = useMemo(() => {
+    return getChatMessageCount(activeChat.messages);
+  }, [activeChat.messages]);
 
   return (
     <div className="home-layout">
@@ -114,7 +154,7 @@ export default function HomePage() {
               </span>
               {hasMessages && (
                 <span className="breadcrumb-count">
-                  {activeChat.messages.length} messages
+                  {activeMessageCount} {activeMessageCount === 1 ? 'message' : 'messages'}
                 </span>
               )}
             </div>
@@ -175,7 +215,10 @@ export default function HomePage() {
         {paletteOpen && (
           <div
             className="command-palette-backdrop"
-            onClick={() => setPaletteOpen(false)}
+            onClick={() => {
+              setPaletteOpen(false);
+              setPaletteQuery('');
+            }}
             role="dialog"
             aria-modal="true"
             aria-label="Command Palette"
@@ -190,14 +233,31 @@ export default function HomePage() {
                   type="text"
                   value={paletteQuery}
                   onChange={e => setPaletteQuery(e.target.value)}
+                  onKeyDown={handleInputKeyDown}
                   placeholder="Search saved conversations or type a new research query..."
                   className="palette-search-input"
                   autoFocus
                 />
+                {paletteQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setPaletteQuery('')}
+                    className="palette-close-btn"
+                    title="Clear search input"
+                    aria-label="Clear search input"
+                  >
+                    <X size={14} />
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={() => setPaletteOpen(false)}
+                  onClick={() => {
+                    setPaletteOpen(false);
+                    setPaletteQuery('');
+                  }}
                   className="palette-close-btn"
+                  title="Close command palette (Esc)"
+                  aria-label="Close command palette"
                 >
                   <X size={16} />
                 </button>
@@ -219,7 +279,9 @@ export default function HomePage() {
                       }}
                     >
                       <Sparkles size={15} className="palette-item-icon" />
-                      <span>Ask VedaRAG: &ldquo;{paletteQuery.trim()}&rdquo;</span>
+                      <span className="palette-item-title">
+                        Ask VedaRAG: &ldquo;{paletteQuery.trim()}&rdquo;
+                      </span>
                     </button>
                   </div>
                 )}
@@ -229,46 +291,55 @@ export default function HomePage() {
                     {paletteQuery.trim() ? 'Matching Conversations' : 'Recent Conversations'}
                   </span>
                   {matchingChats.length > 0 ? (
-                    matchingChats.map(chat => (
-                      <button
-                        key={chat.id}
-                        type="button"
-                        className="palette-item-btn"
-                        onClick={() => {
-                          setActiveChatId(chat.id);
-                          setPaletteOpen(false);
-                          setPaletteQuery('');
-                        }}
-                      >
-                        <ScrollText size={15} className="palette-item-icon" />
-                        <span className="palette-item-title">{chat.title}</span>
-                        <span className="palette-item-meta">
-                          {chat.messages.length} msgs
-                        </span>
-                      </button>
-                    ))
+                    matchingChats.map(chat => {
+                      const count = getChatMessageCount(chat.messages);
+                      return (
+                        <button
+                          key={chat.id}
+                          type="button"
+                          className="palette-item-btn"
+                          title={chat.title}
+                          onClick={() => {
+                            setActiveChatId(chat.id);
+                            setPaletteOpen(false);
+                            setPaletteQuery('');
+                          }}
+                        >
+                          <ScrollText size={15} className="palette-item-icon" />
+                          <span className="palette-item-title">{chat.title}</span>
+                          <span className="palette-item-meta">
+                            {count} {count === 1 ? 'msg' : 'msgs'}
+                          </span>
+                        </button>
+                      );
+                    })
                   ) : (
                     <div className="palette-empty">No matching conversations found.</div>
                   )}
                 </div>
 
-                <div className="palette-section">
-                  <span className="palette-section-label">Sample Research Queries</span>
-                  {QUICK_PALETTE_QUERIES.map((q, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => {
-                        setPaletteOpen(false);
-                        setPaletteQuery('');
-                        sendMessage(q);
-                      }}
-                    >
-                      <BookOpen size={14} className="palette-item-icon" />
-                      <span className="palette-item-title">{q}</span>
-                    </button>
-                  ))}
-                </div>
+                {matchingSampleQueries.length > 0 && (
+                  <div className="palette-section">
+                    <span className="palette-section-label">Sample Research Queries</span>
+                    {matchingSampleQueries.map((q, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        className="palette-item-btn"
+                        title={q}
+                        onClick={() => {
+                          setPaletteOpen(false);
+                          setPaletteQuery('');
+                          startNewChat();
+                          setTimeout(() => sendMessage(q), 30);
+                        }}
+                      >
+                        <BookOpen size={14} className="palette-item-icon" />
+                        <span className="palette-item-title">{q}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </div>

@@ -237,6 +237,14 @@
   background: var(--parchment-warm);
   color: var(--ink-muted);
   cursor: pointer;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+}
+
+.palette-close-btn:hover {
+  background: var(--copper-light);
+  color: var(--dark-ink);
+  border-color: var(--copper-border);
 }
 
 .palette-body {
@@ -277,6 +285,7 @@
   text-align: left;
   cursor: pointer;
   transition: all 0.14s ease;
+  box-sizing: border-box;
 }
 
 .palette-item-btn:hover,
@@ -292,6 +301,7 @@
 
 .palette-item-title {
   flex: 1;
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -301,6 +311,7 @@
 .palette-item-meta {
   font-size: 11px;
   color: var(--ink-light);
+  flex-shrink: 0;
 }
 
 .palette-empty {

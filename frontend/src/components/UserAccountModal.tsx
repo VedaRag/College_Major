@@ -19,6 +19,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { useApp, DEFAULT_USER } from '../context/AppContext';
+import { DEFAULT_API_BASE_URL } from '../config';
 import { AppSettings, User } from '../types';
 import './UserAccountModal.css';
 
@@ -43,7 +44,7 @@ const FAQS: FAQItem[] = [
     question: 'How does VedaRAG communicate with the backend RAG server?',
     subtitle: 'API Integration',
     answer:
-      'Every query sends a POST request to /api/chat on your configured backend server (default http://10.29.192.128:8000) with {"query": "...", "top_k": 5, "verbose": false, "language": "english"}. You can also verify server connectivity at any time via GET /health.',
+      `Every query sends a POST request to /api/chat on your configured backend server (default ${DEFAULT_API_BASE_URL}) with {"query": "...", "top_k": 5, "verbose": false, "language": "english"}. You can also verify server connectivity at any time via GET /health.`,
   },
   {
     id: 'api-2',
@@ -414,7 +415,7 @@ export default function UserAccountModal({
                         </span>
                       </div>
                       <p className="setting-description">
-                        Base URL for <code>POST /api/chat</code> and <code>GET /health</code> (default: <code>http://10.29.192.128:8000</code>).
+                        Base URL for <code>POST /api/chat</code> and <code>GET /health</code> (default: <code>{DEFAULT_API_BASE_URL}</code>).
                       </p>
                       <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                         <input
@@ -422,7 +423,7 @@ export default function UserAccountModal({
                           className="text-input"
                           value={settings.apiBaseUrl}
                           onChange={e => handleSettingChange({ apiBaseUrl: e.target.value })}
-                          placeholder="http://10.29.192.128:8000"
+                          placeholder={DEFAULT_API_BASE_URL}
                         />
                         <button
                           type="button"

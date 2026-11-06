@@ -112,7 +112,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
           language: 'english',
           topK: typeof parsed.topK === 'number' ? parsed.topK : DEFAULT_APP_SETTINGS.topK,
           verbose: typeof parsed.verbose === 'boolean' ? parsed.verbose : DEFAULT_APP_SETTINGS.verbose,
-          apiBaseUrl: parsed.apiBaseUrl || DEFAULT_API_BASE_URL,
+          apiBaseUrl:
+            !parsed.apiBaseUrl || parsed.apiBaseUrl === 'http://10.29.192.128:8000'
+              ? DEFAULT_API_BASE_URL
+              : parsed.apiBaseUrl,
         };
       } catch (e) {
         console.error(e);

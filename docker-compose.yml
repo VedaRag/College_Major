@@ -1,0 +1,10 @@
+services:
+  vedarag-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: vedarag-web
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+

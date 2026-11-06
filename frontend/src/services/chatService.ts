@@ -10,8 +10,8 @@ import {
 } from '../types';
 import { supabase, isSupabaseConfigured } from './supabase';
 
-export const DEFAULT_API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || 'http://10.29.192.128:8000';
+import { DEFAULT_API_BASE_URL } from '../config';
+export { DEFAULT_API_BASE_URL };
 
 const normalizeBaseUrl = (url?: string): string => {
   const raw = (url || DEFAULT_API_BASE_URL).trim();
