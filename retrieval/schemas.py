@@ -60,6 +60,7 @@ class CRAGEvaluation:
     decision: Literal["correct", "ambiguous", "incorrect"]
     score: float
     reason: str
+    diagnostic_reason: str | None = None
 
     # Retain the legacy confidence name for existing callers.
     @property

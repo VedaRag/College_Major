@@ -4,6 +4,7 @@ from retrieval.ingestion.loader import discover_json_files, load_json_chunks
 from retrieval.ingestion.validator import validate_records
 from retrieval.config import Settings
 from retrieval.schemas import DocumentChunk
+from scripts import ingest as ingest_script
 
 
 # Validate metadata preservation and duplicate reporting.
@@ -93,3 +94,40 @@ def test_sanskrit_ingestion_uses_matching_indexes(tmp_path):
 
     assert vector.collections == [(settings.qdrant_collection_sanskrit, 2, False)]
     assert sparse.indices == [(settings.elasticsearch_index_sanskrit, False)]
+
+
+# Write only vector data when the Qdrant target is selected.
+def test_qdrant_target_uses_embeddings_and_skips_elasticsearch(tmp_path):
+    (tmp_path / "chunks.json").write_text('[{"chunk_id":"one","document_id":"doc","text":"text"}]', encoding="utf-8")
+    settings = Settings(data_dir=str(tmp_path))
+    vector = _VectorStore()
+
+    IngestionService(_Embedding(), vector, None, settings, target="qdrant").ingest()
+
+    assert [chunk_id for _, chunk_id, _ in vector.upserts] == ["one"]
+    assert vector.collections == [(settings.qdrant_collection_other, 2, False)]
+
+
+# Write only BM25 documents when the Elasticsearch target is selected.
+def test_elastic_target_skips_embeddings_and_qdrant(tmp_path):
+    (tmp_path / "chunks.json").write_text('[{"chunk_id":"one","document_id":"doc","text":"text"}]', encoding="utf-8")
+    settings = Settings(data_dir=str(tmp_path))
+    sparse = _SparseStore()
+
+    IngestionService(None, None, sparse, settings, target="elastic").ingest()
+
+    assert [chunk_id for _, chunk_id, _ in sparse.upserts] == ["one"]
+    assert sparse.indices == [(settings.elasticsearch_index_other, False)]
+
+
+# Keep dry runs local for every ingestion target.
+def test_cli_dry_run_never_builds_external_dependencies(tmp_path, monkeypatch):
+    (tmp_path / "chunks.json").write_text('[{"chunk_id":"one","document_id":"doc","text":"text"}]', encoding="utf-8")
+    monkeypatch.setattr(ingest_script, "Settings", lambda: Settings(data_dir=str(tmp_path)))
+
+    def fail_if_called(*args, **kwargs):
+        raise AssertionError("dry runs must not build external dependencies")
+
+    monkeypatch.setattr(ingest_script, "build_stores", fail_if_called)
+    for target in ("qdrant", "elastic", "both"):
+        ingest_script.main(["--dry-run", "--target", target])

@@ -1,0 +1,12 @@
+{
+  "sanskrit_gold_queries": 18,
+  "false_rejections": [],
+  "false_rejection_count": 0,
+  "false_rejection_rate": 0.0,
+  "english_gold_queries": 43,
+  "english_queries_accepted_as_sanskrit": [],
+  "sanskrit_false_acceptances_on_hindi_marathi_negatives": [],
+  "hindi_marathi_negative_count": 5,
+  "false_acceptance_count": 0,
+  "false_acceptance_rate": 0.0
+}

@@ -5,7 +5,7 @@ import json
 from typing import Any, Sequence
 
 from retrieval.schemas import CRAGEvaluation, RetrievalResult
-from retrieval.llm.qwen_openrouter import parse_json_response
+from retrieval.llm.parsing import parse_json_response
 
 
 class QueryRewriter:

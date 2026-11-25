@@ -29,7 +29,7 @@ def inspect(data_dir: str) -> dict:
 # Run the read-only inspection CLI.
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--data-dir", default="data/final_data")
+    parser.add_argument("--data-dir", default="data/final_jsonl")
     parser.add_argument("--report", nargs="?", const="data/dataset_report.json")
     args = parser.parse_args()
     report = inspect(args.data_dir)

@@ -1,0 +1,2 @@
+query_id,query,category,rank,chunk_id,retrieved_score,relevant,source_file,title,language
+panchakarma_en_001,What initial management protocol is recommended in Charaka Samhita for patients suffering from hiccup and dyspnoea (Hikka and Shwasa) to liquefy Kapha and normalize Vata?,,1,eea0d7ae-6773-4ccc-b2f0-669cd040700e,0.7432175168790024,False,/kaggle/working/Kaggle_veda/data/final_jsonl/final_embedding_data.jsonl,Charaka Samhita Text With English,Sanskrit/English

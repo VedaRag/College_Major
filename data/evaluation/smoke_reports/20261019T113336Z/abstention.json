@@ -1,0 +1,32 @@
+{
+  "reviewed_queries": 2,
+  "evaluated_queries": 2,
+  "correct_queries": 1,
+  "correct_outcomes": 1,
+  "incorrect_outcomes": 1,
+  "retrieval_failures": 0,
+  "unsupported_language_outcomes": 0,
+  "behavior_accuracy": 0.5,
+  "details": [
+    {
+      "query_id": "panchakarma_en_001",
+      "query": "What initial management protocol is recommended in Charaka Samhita for patients suffering from hiccup and dyspnoea (Hikka and Shwasa) to liquefy Kapha and normalize Vata?",
+      "expected_behavior": "answerable",
+      "should_abstain": false,
+      "actual_status": "abstained",
+      "correct": false,
+      "retrieval_failure": false,
+      "language_policy_preserved": true
+    },
+    {
+      "query_id": "modern_abstain_001",
+      "query": "What is the standard dosage schedule of mRNA-1273 lipid nanoparticle vaccines described in the Sushruta Samhita for acute pandemic infections?",
+      "expected_behavior": "unanswerable",
+      "should_abstain": true,
+      "actual_status": "abstained",
+      "correct": true,
+      "retrieval_failure": false,
+      "language_policy_preserved": true
+    }
+  ]
+}

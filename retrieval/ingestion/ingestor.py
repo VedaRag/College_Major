@@ -16,8 +16,10 @@ logger = logging.getLogger(__name__)
 
 class IngestionService:
     # Receive every costly dependency from the composition root.
-    def __init__(self, embedding_model: Any, vector_store: Any, sparse_store: Any, settings: Settings):
-        self.embedding_model, self.vector_store, self.sparse_store, self.settings = embedding_model, vector_store, sparse_store, settings
+    def __init__(self, embedding_model: Any | None, vector_store: Any | None, sparse_store: Any | None, settings: Settings, target: str = "both"):
+        if target not in {"both", "qdrant", "elastic"}:
+            raise ValueError(f"Unsupported ingestion target: {target!r}")
+        self.embedding_model, self.vector_store, self.sparse_store, self.settings, self.target = embedding_model, vector_store, sparse_store, settings, target
 
     # Scan input files, validate chunks, and optionally write batched indexes.
     def ingest(self, language: str | None = None, dry_run: bool = False, recreate: bool = False) -> ValidationReport:
@@ -59,16 +61,24 @@ class IngestionService:
 
     # Embed and index chunks in language-specific batches.
     def _write_by_language(self, chunks: list[DocumentChunk], recreate: bool) -> None:
+        if self.target in {"both", "qdrant"} and (self.embedding_model is None or self.vector_store is None):
+            raise ValueError(f"{self.target} target requires an embedding model and Qdrant vector store.")
+        if self.target in {"both", "elastic"} and self.sparse_store is None:
+            raise ValueError(f"{self.target} target requires an Elasticsearch sparse store.")
         grouped: dict[tuple[str, str], list[DocumentChunk]] = {}
         for chunk in chunks:
             grouped.setdefault(self.settings.collections_for(chunk.language), []).append(chunk)
-        dimension = self.embedding_model.dimension()
+        dimension = self.embedding_model.dimension() if self.target in {"both", "qdrant"} else None
         for (collection, index), group in grouped.items():
-            self.vector_store.ensure_collection(collection, dimension, recreate)
-            self.sparse_store.ensure_index(index, recreate)
+            if self.target in {"both", "qdrant"}:
+                self.vector_store.ensure_collection(collection, dimension, recreate)
+            if self.target in {"both", "elastic"}:
+                self.sparse_store.ensure_index(index, recreate)
             for start in range(0, len(group), self.settings.embedding_batch_size):
                 batch = group[start:start + self.settings.embedding_batch_size]
-                vectors = self.embedding_model.embed_documents([chunk.text for chunk in batch])
-                self.vector_store.upsert(collection, batch, vectors)
-                self.sparse_store.upsert(index, batch)
-                logger.info("indexed %d/%d chunks into %s and %s", start + len(batch), len(group), collection, index)
+                if self.target in {"both", "qdrant"}:
+                    vectors = self.embedding_model.embed_documents([chunk.text for chunk in batch])
+                    self.vector_store.upsert(collection, batch, vectors)
+                if self.target in {"both", "elastic"}:
+                    self.sparse_store.upsert(index, batch)
+                logger.info("indexed %d/%d chunks for target=%s", start + len(batch), len(group), self.target)

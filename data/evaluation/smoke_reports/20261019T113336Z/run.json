@@ -1,0 +1,73 @@
+{
+  "timestamp": "20261019T113336Z",
+  "status": "completed",
+  "dataset_path": "data\\evaluation\\gold.jsonl",
+  "dataset_sha256": "83df07e4000293db7d44ac880573dba59cbb2f8aa7b909c2ef0fba8f2c048357",
+  "corpus_path": "data\\final_jsonl\\final_embedding_data.jsonl",
+  "corpus_sha256": "1e770c9f921731552ebf287fbfd3652b14e4023b36b0978ef169fcd538f36b09",
+  "total_queries": 155,
+  "answerable_queries": 143,
+  "abstention_queries": 12,
+  "evaluated_answerable_queries": 1,
+  "cutoffs": [
+    1,
+    3,
+    5,
+    10,
+    20,
+    50
+  ],
+  "configuration": {
+    "stage": "all",
+    "stages": [
+      "dense",
+      "bm25",
+      "rrf",
+      "reranked",
+      "final"
+    ],
+    "smoke": true,
+    "k": 5,
+    "candidate_k": 10,
+    "final_k": 5,
+    "embedding_model": "BAAI/bge-m3",
+    "reranker_model": "BAAI/bge-reranker-v2-m3",
+    "groq_model": "qwen/qwen3.8-27b",
+    "noise_filter_enabled": true,
+    "noise_filter_dry_run": false
+  },
+  "stage_meanings": {
+    "dense": "Combined dense-search ranking across routed collections and query variants.",
+    "bm25": "Combined BM25-search ranking across routed indexes and query variants.",
+    "rrf": "Reciprocal-rank-fused dense and BM25 candidates before filtering/reranking.",
+    "reranked": "Cross-encoder reranking after web-noise filtering and concept disambiguation.",
+    "final": "CRAG/corrective retrieval result followed by final context refinement/selection."
+  },
+  "validation_counts": {
+    "parsed_records": 155,
+    "corpus_records": 32413,
+    "matched_expected_chunks": 119,
+    "answerable_queries": 143,
+    "abstention_queries": 12,
+    "unique_ids": 155,
+    "unique_queries": 155
+  },
+  "expected_passage_review_file": "data\\evaluation\\smoke_reports\\20261019T113336Z\\expected_passages_for_review.jsonl",
+  "errors": [],
+  "manual_review_flags_file": "data\\evaluation\\smoke_reports\\20261019T113336Z\\manual_relevance_review_flags.jsonl",
+  "manual_review_flag_count": 23,
+  "language_detection": {
+    "sanskrit_gold_queries": 68,
+    "false_rejections": [],
+    "false_rejection_count": 0,
+    "false_rejection_rate": 0.0,
+    "english_gold_queries": 66,
+    "english_queries_accepted_as_sanskrit": [],
+    "sanskrit_false_acceptances_on_hindi_marathi_negatives": [],
+    "hindi_marathi_negative_count": 5,
+    "false_acceptance_count": 0,
+    "false_acceptance_rate": 0.0
+  },
+  "abstention_evaluated_queries": 2,
+  "stage_metrics_measured": true
+}
